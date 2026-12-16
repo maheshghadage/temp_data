@@ -1,13 +1,13 @@
 REM PowerShell commands for finding QA log files.
 
 REM Search all .log files under the QA deployment folder:
-Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | Select-Object -ExpandProperty FullName
+Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | ForEach-Object { Get-Content $_.FullName -Tail 1000 }
 
 REM Search all .log files on the C: drive:
-Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | Select-Object -ExpandProperty FullName
+Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | ForEach-Object { Get-Content $_.FullName -Tail 1000 | Select-String -Pattern "calculator|CALCULATOR|MERCHANT V2" }
 
 REM Search all logs for merchant V2 messages:
-Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | Select-String -Pattern "calculator|CALCULATOR|MERCHANT V2"
+Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | ForEach-Object { Get-Content $_.FullName -Tail 1000 | Select-String -Pattern "INE007N07041" }
 
 REM Search for the calculator request UUID error:
-Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | Select-String -Pattern "INE007N07041|Request UUID has already been used|UUID REPLAYED"
+Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | ForEach-Object { Get-Content $_.FullName -Tail 1000 | Select-String -Pattern "Request UUID has already been used|UUID REPLAYED" }
