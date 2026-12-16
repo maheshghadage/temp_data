@@ -1,0 +1,17 @@
+REM PowerShell commands for finding QA log files.
+
+REM Search all .log files under the current folder:
+Get-ChildItem -Path . -Recurse -File -Filter "*.log" |
+    Select-Object -ExpandProperty FullName
+
+REM Search all .log files on the C: drive:
+Get-ChildItem -Path C:\ -Recurse -File -Filter "*.log" -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty FullName
+
+REM Search all logs for merchant V2 messages:
+Get-ChildItem -Path C:\ -Recurse -File -Filter "*.log" -ErrorAction SilentlyContinue |
+    Select-String -Pattern "\[MERCHANT V2\]"
+
+REM Search for the calculator request UUID error:
+Get-ChildItem -Path C:\ -Recurse -File -Filter "*.log" -ErrorAction SilentlyContinue |
+    Select-String -Pattern "Request UUID has already been used|UUID REPLAYED"
