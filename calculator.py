@@ -490,8 +490,8 @@ def _call_calculator(clean_args):
         data = {"error": "Non-JSON response", "raw": resp.text[:500]}
 
     logger.info(
-        "AI chat calculate_bond | isin=%s | status=%s | elapsed=%.3fs",
-        clean_args["isin"], resp.status_code, elapsed,
+        "AI chat calculate_bond | isin=%s | status=%s | elapsed=%.3fs | response=%s",
+        clean_args["isin"], resp.status_code, elapsed, data,
     )
     return {"status_code": resp.status_code, "response": data}
 
