@@ -136,20 +136,20 @@ CALC_TOOL_SCHEMA = {
                 },
                 "ytm": {
                     "type": "number",
-                    "description": "Yield to maturity, in percent. Set when selected_yield is ytm.",
+                    "description": "Yield to maturity, in percent. Set only when yield_to_price=true and selected_yield=ytm.",
                 },
                 "ytc": {
                     "type": "number",
-                    "description": "Yield to call, in percent. Set when selected_yield is ytc.",
+                    "description": "Yield to call, in percent. Set only when yield_to_price=true and selected_yield=ytc.",
                 },
                 "ytp": {
                     "type": "number",
-                    "description": "Yield to put, in percent. Set when selected_yield is ytp.",
+                    "description": "Yield to put, in percent. Set only when yield_to_price=true and selected_yield=ytp.",
                 },
                 "clean_price": {
                     "type": "number",
                     "description": (
-                        "Clean price per Rs 100 face value. Required when yield_to_price is false. "
+                        "Clean price per Rs 100 face value. Required when yield_to_price=false. "
                         "A numeric value before 'price' is also the clean price: '99.6281 price to call' "
                         "means clean_price=99.6281. If clean_price is present, do not request a yield."
                     ),
@@ -166,8 +166,41 @@ CALC_TOOL_SCHEMA = {
                     "description": "Decimal precision for results. Default 6.",
                 },
             },
-            # Only isin is hard-required in the schema. Missing business inputs are caught by
-            # _validate_calc_args() so the user gets a clear "please provide X" message.
+            "anyOf": [
+                {
+                    "title": "YTM price calculation",
+                    "required": ["yield_to_price", "selected_yield", "ytm"],
+                    "properties": {
+                        "yield_to_price": {"enum": [True]},
+                        "selected_yield": {"enum": ["ytm"]},
+                    },
+                },
+                {
+                    "title": "YTC price calculation",
+                    "required": ["yield_to_price", "selected_yield", "ytc"],
+                    "properties": {
+                        "yield_to_price": {"enum": [True]},
+                        "selected_yield": {"enum": ["ytc"]},
+                    },
+                },
+                {
+                    "title": "YTP price calculation",
+                    "required": ["yield_to_price", "selected_yield", "ytp"],
+                    "properties": {
+                        "yield_to_price": {"enum": [True]},
+                        "selected_yield": {"enum": ["ytp"]},
+                    },
+                },
+                {
+                    "title": "Clean price calculation",
+                    "required": ["yield_to_price", "selected_yield", "clean_price"],
+                    "properties": {
+                        "yield_to_price": {"enum": [False]},
+                    },
+                },
+            ],
+            # ISIN remains the only unconditional requirement so the handler can return a
+            # precise missing-input message when the user has not supplied a complete mode.
             "required": ["isin"],
         },
     },
