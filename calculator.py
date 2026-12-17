@@ -82,7 +82,10 @@ CALC_TOOL_SCHEMA = {
             "yield (yield_to_price=true) or from a supplied clean price (yield_to_price="
             "false), plus the full cashflow schedule. Use this whenever the user asks to "
             "price a bond from yield, derive yield from price, or get accrued interest / "
-            "cashflows for a specific ISIN. Never compute these yourself."
+            "cashflows for a specific ISIN. Never compute these yourself. "
+            "Important: a request containing a numeric price, such as '99.6281 price to call', "
+            "is price mode: yield_to_price=false, clean_price=99.6281, selected_yield=ytc, "
+            "and ytc is omitted."
         ),
         "parameters": {
             "type": "object",
@@ -147,7 +150,8 @@ CALC_TOOL_SCHEMA = {
                     "type": "number",
                     "description": (
                         "Clean price per Rs 100 face value. Required when yield_to_price is false. "
-                        "If the user just says \"price\" with no other qualifier, it means clean price."
+                        "A numeric value before 'price' is also the clean price: '99.6281 price to call' "
+                        "means clean_price=99.6281. If clean_price is present, do not request a yield."
                     ),
                 },
                 "cashflow_shut_flag": {
@@ -515,6 +519,8 @@ def run_calculate_bond(arguments_json, user_text):
     args = extract_calc_args(arguments_json, user_text)
     if args is None:
         return _fail("Missing required input: ISIN. Ask the user for the bond's ISIN.")
+
+    logger.info("calculate_bond tool arguments | question=%r | args=%r", user_text, args)
 
     # Amount is measured in Crores. Parse an explicit user amount when present; otherwise
     # consistently use 1 Crore, even if the LLM itself supplied an ungrounded amount=1.
