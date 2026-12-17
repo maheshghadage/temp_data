@@ -166,47 +166,14 @@ CALC_TOOL_SCHEMA = {
                     "description": "Decimal precision for results. Default 6.",
                 },
             },
-            "anyOf": [
-                {
-                    "title": "YTM price calculation",
-                    "required": ["yield_to_price", "selected_yield", "ytm"],
-                    "properties": {
-                        "yield_to_price": {"enum": [True]},
-                        "selected_yield": {"enum": ["ytm"]},
-                    },
-                },
-                {
-                    "title": "YTC price calculation",
-                    "required": ["yield_to_price", "selected_yield", "ytc"],
-                    "properties": {
-                        "yield_to_price": {"enum": [True]},
-                        "selected_yield": {"enum": ["ytc"]},
-                    },
-                },
-                {
-                    "title": "YTP price calculation",
-                    "required": ["yield_to_price", "selected_yield", "ytp"],
-                    "properties": {
-                        "yield_to_price": {"enum": [True]},
-                        "selected_yield": {"enum": ["ytp"]},
-                    },
-                },
-                {
-                    "title": "Clean price calculation",
-                    "required": ["yield_to_price", "selected_yield", "clean_price"],
-                    "properties": {
-                        "yield_to_price": {"enum": [False]},
-                    },
-                },
-            ],
-            # ISIN remains the only unconditional requirement so the handler can return a
-            # precise missing-input message when the user has not supplied a complete mode.
+            # The Responses provider accepts only a plain object schema here. Conditional
+            # mode rules are described above and enforced by _validate_calc_args().
             "required": ["isin"],
         },
     },
 }
 
-TOOLS = [RUN_SQL_TOOL_SCHEMA, CALC_TOOL_SCHEMA]
+# TOOLS = [RUN_SQL_TOOL_SCHEMA, CALC_TOOL_SCHEMA]
 
 
 # ───────────────────────────── System prompt ─────────────────────────────
