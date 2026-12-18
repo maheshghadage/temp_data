@@ -99,6 +99,13 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
             f"[MERCHANT DEBUG] JSON parsed | {self.debug_context} | body_bytes={body_length} | body_type={type(body)}",
         )
 
+        if request.path == "/merchant-api/public/merchant/v2/calculator/" and isinstance(body, dict):
+            logged_payload = {
+                key: '[REDACTED]' if key.lower() in ('checksum', 'secret_key', 'password', 'token', 'authorization') else value
+                for key, value in body.items()
+            }
+            logger.warning("[MERCHANT V2 calculator] gateway request | body=%s", logged_payload)
+
         merchant_id       = body.get("merchant_id")
         received_checksum = body.get("checksum")
         uuid              = body.get("uuid")
@@ -186,3 +193,12 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
                 )
 
         return None
+
+    def process_response(self, request, response):
+        if request.path == "/merchant-api/public/merchant/v2/calculator/":
+            response_body = '<streaming response>' if response.streaming else response.content.decode('utf-8', errors='replace')
+            logger.warning(
+                "[MERCHANT V2 calculator] gateway response | pid=%s | status=%s | body=%s",
+                os.getpid(), response.status_code, response_body,
+            )
+        return response
