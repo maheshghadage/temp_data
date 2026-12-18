@@ -38,3 +38,6 @@ if ($merchantProcess) {
 } else {
     Write-Output "PID $merchantProcessId is no longer running. Use the PID from the latest startup log."
 }
+
+# Find the actual listener on merchant port 8010 (startup logs alone do not prove a process bound the port).
+Get-NetTCPConnection -LocalPort 8010 -State Listen | Select-Object -Unique OwningProcess | ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId = $($_.OwningProcess)" } | Format-List ProcessId, CommandLine, CreationDate
