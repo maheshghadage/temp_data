@@ -16,7 +16,6 @@ from utilities.security.merchant_request_replay import (
 )
 
 logger = logging.getLogger(__name__)
-middleware_initialized = False
 print(
     f"[MERCHANT DEBUG] module loaded | source={__file__!r} | pid={os.getpid()} "
     f"| settings={settings.SETTINGS_MODULE!r} "
@@ -41,7 +40,6 @@ def _clean_ip(value):
 
 class MerchantChecksumMiddleware(MiddlewareMixin):
     def __init__(self, get_response):
-        global middleware_initialized
         self.debug_context = (
             f"service=merchant_service | app={settings.SETTINGS_MODULE} "
             f"| pid={os.getpid()} | middleware_instance_id={id(self)}"
@@ -54,7 +52,6 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
             print(f"[MERCHANT DEBUG] middleware init FAILED | {self.debug_context} | error={exc!r}")
             logger.exception("[MERCHANT DEBUG] middleware init FAILED | %s", self.debug_context)
             raise
-        middleware_initialized = True
         print(f"[MERCHANT DEBUG] middleware initialized | {self.debug_context}")
         logger.warning("[MERCHANT DEBUG] middleware initialized | %s", self.debug_context)
 
@@ -65,6 +62,10 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
         print(
             f"[MERCHANT DEBUG] request entered | {self.debug_context} | path={request.path!r} "
             f"| content_type={request.content_type!r} | content_length={request.META.get('CONTENT_LENGTH')!r}",
+        )
+        logger.warning(
+            "[MERCHANT DEBUG] request entered | %s | path=%s | content_type=%s | content_length=%s",
+            self.debug_context, request.path, request.content_type, request.META.get("CONTENT_LENGTH"),
         )
         qa_log_marker = getattr(settings, "DERIDATA_MERCHANT_GATEWAY_QA_LOG_MARKER", None)
         if qa_log_marker:

@@ -41,3 +41,12 @@ if ($merchantProcess) {
 
 # Find the actual listener on merchant port 8010 (startup logs alone do not prove a process bound the port).
 Get-NetTCPConnection -LocalPort 8010 -State Listen | Select-Object -Unique OwningProcess | ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId = $($_.OwningProcess)" } | Format-List ProcessId, CommandLine, CreationDate
+
+# Remove confirmed stale merchant listeners and restart (Administrator PowerShell).
+# Stops only the merchant service; does not change NSSM settings.
+& 'C:\applications\nssm-2.24\win64\nssm.exe' stop deridata_merchant
+# Recheck identity before stopping the two previously observed workers (PIDs can be reused).
+Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -in @(17308, 15888) -and $_.Name -eq 'python.exe' -and $_.CommandLine -match '\-m waitress\s+--port=8010(?:\s|$)' -and $_.CommandLine -match 'trinity\.wsgi:application' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop }
+& 'C:\applications\nssm-2.24\win64\nssm.exe' start deridata_merchant
+# Check the current listener PID and start time after startup completes.
+Get-NetTCPConnection -LocalPort 8010 -State Listen | Select-Object -Unique OwningProcess | ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId = $($_.OwningProcess)" } | Format-List ProcessId, CommandLine, CreationDate
