@@ -22,3 +22,19 @@ Select-String -Path 'C:\inetpub\wwwroot\trinity\microservices\merchant_service\m
 
 # Watch Django logs, then retry the calculator
 Get-Content 'C:\inetpub\wwwroot\trinity\django_app.log' -Tail 30 -Wait
+
+# Identify the process from the middleware's pid= log (Administrator PowerShell).
+# Replace 4544 with the PID from your latest log. Do not assign to $PID (PowerShell reserves it).
+$merchantProcessId = 4544
+$merchantProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $merchantProcessId"
+if ($merchantProcess) {
+    $merchantProcess | Format-List ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine, CreationDate
+    # Show the parent process; NSSM/New Relic may wrap the Python worker.
+    Get-CimInstance Win32_Process -Filter "ProcessId = $($merchantProcess.ParentProcessId)" | Format-List ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine
+    # Find a Windows service owning this process or its immediate parent.
+    Get-CimInstance Win32_Service | Where-Object { $_.ProcessId -in @($merchantProcessId, $merchantProcess.ParentProcessId) } | Format-List Name, DisplayName, State, ProcessId, PathName
+    # Show listening ports owned by the logged process.
+    Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -eq $merchantProcessId } | Format-Table LocalAddress, LocalPort, OwningProcess
+} else {
+    Write-Output "PID $merchantProcessId is no longer running. Use the PID from the latest startup log."
+}
