@@ -16,7 +16,12 @@ from utilities.security.merchant_request_replay import (
 )
 
 logger = logging.getLogger(__name__)
-print(f"[MERCHANT DEBUG] module loaded | source={__file__!r} | pid={os.getpid()}", flush=True)
+print(
+    f"[MERCHANT DEBUG] module loaded | source={__file__!r} | pid={os.getpid()} "
+    f"| settings={settings.SETTINGS_MODULE!r} "
+    f"| enabled={'microservices.merchant_service.middleware.MerchantChecksumMiddleware' in settings.MIDDLEWARE}",
+    flush=True,
+)
 
 
 def _clean_ip(value):
@@ -36,7 +41,12 @@ def _clean_ip(value):
 
 class MerchantChecksumMiddleware(MiddlewareMixin):
     def __init__(self, get_response):
-        super().__init__(get_response)
+        print(f"[MERCHANT DEBUG] middleware init started | pid={os.getpid()}", flush=True)
+        try:
+            super().__init__(get_response)
+        except Exception as exc:
+            print(f"[MERCHANT DEBUG] middleware init FAILED | error={exc!r}", flush=True)
+            raise
         print(f"[MERCHANT DEBUG] middleware initialized | pid={os.getpid()}", flush=True)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
