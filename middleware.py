@@ -1,6 +1,7 @@
 import ipaddress
 import json
 import logging
+import os
 import time
 
 from django.conf import settings
@@ -40,9 +41,12 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
         qa_log_marker = getattr(settings, "DERIDATA_MERCHANT_GATEWAY_QA_LOG_MARKER", None)
         if qa_log_marker:
             logger.warning(
-                "[DERIDATA MERCHANT QA ONLY] marker=%s | settings_module=%s",
+                "[DERIDATA MERCHANT QA ONLY] marker=%s | settings_module=%s "
+                "| debug_version=merchant-400-v2 | source=%s | pid=%s",
                 qa_log_marker,
                 settings.SETTINGS_MODULE,
+                __file__,
+                os.getpid(),
             )
 
         try:
