@@ -11,3 +11,14 @@ Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | ForEac
 
 REM Search for the calculator request UUID error:
 Get-ChildItem -Path "C:\inetpub\wwwroot" -Recurse -File -Filter "*.log" | ForEach-Object { Get-Content $_.FullName -Tail 1000 | Select-String -Pattern "Request UUID has already been used|UUID REPLAYED" }
+
+
+
+# Confirm the updated code is deployed
+Select-String -Path 'C:\inetpub\wwwroot\trinity\microservices\merchant_service\middleware.py' -Pattern 'debug_version|request rejected'
+
+# Restart the actual merchant service
+& 'C:\applications\nssm-2.24\win64\nssm.exe' restart deridata_merchant
+
+# Watch Django logs, then retry the calculator
+Get-Content 'C:\inetpub\wwwroot\trinity\django_app.log' -Tail 30 -Wait
