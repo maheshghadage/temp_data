@@ -16,11 +16,11 @@ from utilities.security.merchant_request_replay import (
 )
 
 logger = logging.getLogger(__name__)
+middleware_initialized = False
 print(
     f"[MERCHANT DEBUG] module loaded | source={__file__!r} | pid={os.getpid()} "
     f"| settings={settings.SETTINGS_MODULE!r} "
     f"| enabled={'microservices.merchant_service.middleware.MerchantChecksumMiddleware' in settings.MIDDLEWARE}",
-    flush=True,
 )
 
 
@@ -41,22 +41,30 @@ def _clean_ip(value):
 
 class MerchantChecksumMiddleware(MiddlewareMixin):
     def __init__(self, get_response):
-        print(f"[MERCHANT DEBUG] middleware init started | pid={os.getpid()}", flush=True)
+        global middleware_initialized
+        self.debug_context = (
+            f"service=merchant_service | app={settings.SETTINGS_MODULE} "
+            f"| pid={os.getpid()} | middleware_instance_id={id(self)}"
+        )
+        print(f"[MERCHANT DEBUG] middleware init started | {self.debug_context}")
+        logger.warning("[MERCHANT DEBUG] middleware init started | %s", self.debug_context)
         try:
             super().__init__(get_response)
         except Exception as exc:
-            print(f"[MERCHANT DEBUG] middleware init FAILED | error={exc!r}", flush=True)
+            print(f"[MERCHANT DEBUG] middleware init FAILED | {self.debug_context} | error={exc!r}")
+            logger.exception("[MERCHANT DEBUG] middleware init FAILED | %s", self.debug_context)
             raise
-        print(f"[MERCHANT DEBUG] middleware initialized | pid={os.getpid()}", flush=True)
+        middleware_initialized = True
+        print(f"[MERCHANT DEBUG] middleware initialized | {self.debug_context}")
+        logger.warning("[MERCHANT DEBUG] middleware initialized | %s", self.debug_context)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         if not request.path.startswith("/merchant-api/public/merchant/"):
             return None
 
         print(
-            f"[MERCHANT DEBUG] request entered | pid={os.getpid()} | path={request.path!r} "
+            f"[MERCHANT DEBUG] request entered | {self.debug_context} | path={request.path!r} "
             f"| content_type={request.content_type!r} | content_length={request.META.get('CONTENT_LENGTH')!r}",
-            flush=True,
         )
         qa_log_marker = getattr(settings, "DERIDATA_MERCHANT_GATEWAY_QA_LOG_MARKER", None)
         if qa_log_marker:
@@ -77,16 +85,17 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
             body = json.loads(decoded_body)
         except Exception as exc:
             print(
-                f"[MERCHANT DEBUG] status=400 | stage={stage} | body_bytes={body_length} "
-                f"| error_type={type(exc).__name__} | error={str(exc)!r}",
-                flush=True,
+                f"[MERCHANT DEBUG] status=400 | {self.debug_context} | stage={stage} | body_bytes={body_length} "
+                f"| error_type={type(exc)} | error={str(exc)!r}",
             )
-            logger.exception("Merchant calculator 400: failed to read or parse request JSON")
+            logger.exception(
+                "[MERCHANT DEBUG] status=400 | %s | stage=%s | body_bytes=%s | failed to read or parse request JSON",
+                self.debug_context, stage, body_length,
+            )
             return JsonResponse({"error": "Invalid JSON body"}, status=400)
 
         print(
-            f"[MERCHANT DEBUG] JSON parsed | body_bytes={body_length} | body_type={type(body).__name__}",
-            flush=True,
+            f"[MERCHANT DEBUG] JSON parsed | {self.debug_context} | body_bytes={body_length} | body_type={type(body)}",
         )
 
         merchant_id       = body.get("merchant_id")
@@ -95,7 +104,11 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
 
         if not merchant_id or not received_checksum or not uuid:
             missing_fields = [name for name in ("merchant_id", "checksum", "uuid") if not body.get(name)]
-            print(f"[MERCHANT DEBUG] status=400 | missing_fields={missing_fields!r}", flush=True)
+            print(f"[MERCHANT DEBUG] status=400 | {self.debug_context} | missing_fields={missing_fields!r}")
+            logger.warning(
+                "[MERCHANT DEBUG] status=400 | %s | missing_fields=%s",
+                self.debug_context, missing_fields,
+            )
             return JsonResponse({"error": "merchant_id or checksum or uuid missing"}, status=400)
 
         try:
