@@ -16,6 +16,7 @@ from utilities.security.merchant_request_replay import (
 )
 
 logger = logging.getLogger(__name__)
+print(f"[MERCHANT DEBUG] module loaded | source={__file__!r} | pid={os.getpid()}", flush=True)
 
 
 def _clean_ip(value):
@@ -34,57 +35,57 @@ def _clean_ip(value):
 
 
 class MerchantChecksumMiddleware(MiddlewareMixin):
+    def __init__(self, get_response):
+        super().__init__(get_response)
+        print(f"[MERCHANT DEBUG] middleware initialized | pid={os.getpid()}", flush=True)
+
     def process_view(self, request, view_func, view_args, view_kwargs):
         if not request.path.startswith("/merchant-api/public/merchant/"):
             return None
 
+        print(
+            f"[MERCHANT DEBUG] request entered | pid={os.getpid()} | path={request.path!r} "
+            f"| content_type={request.content_type!r} | content_length={request.META.get('CONTENT_LENGTH')!r}",
+            flush=True,
+        )
         qa_log_marker = getattr(settings, "DERIDATA_MERCHANT_GATEWAY_QA_LOG_MARKER", None)
         if qa_log_marker:
             logger.warning(
-                "[DERIDATA MERCHANT QA ONLY] marker=%s | settings_module=%s "
-                "| debug_version=merchant-400-v2 | source=%s | pid=%s",
+                "[DERIDATA MERCHANT QA ONLY] marker=%s | settings_module=%s",
                 qa_log_marker,
                 settings.SETTINGS_MODULE,
-                __file__,
-                os.getpid(),
             )
 
+        stage = "read_body"
+        body_length = None
         try:
-            body = json.loads(request.body.decode("utf-8"))
+            raw_body = request.body
+            body_length = len(raw_body)
+            stage = "decode_utf8"
+            decoded_body = raw_body.decode("utf-8")
+            stage = "parse_json"
+            body = json.loads(decoded_body)
         except Exception as exc:
-            logger.warning(
-                "[MERCHANT V2] request rejected | status=400 | reason=invalid_json "
-                "| path=%s | content_type=%s | content_length=%s "
-                "| error_type=%s | line=%s | column=%s",
-                request.path,
-                request.content_type,
-                request.META.get("CONTENT_LENGTH"),
-                type(exc).__name__,
-                getattr(exc, "lineno", None),
-                getattr(exc, "colno", None),
+            print(
+                f"[MERCHANT DEBUG] status=400 | stage={stage} | body_bytes={body_length} "
+                f"| error_type={type(exc).__name__} | error={str(exc)!r}",
+                flush=True,
             )
-            return JsonResponse({
-                "error": "Invalid JSON body",
-                "error_type": type(exc).__name__,
-                "line": getattr(exc, "lineno", None),
-                "column": getattr(exc, "colno", None),
-            }, status=400)
+            logger.exception("Merchant calculator 400: failed to read or parse request JSON")
+            return JsonResponse({"error": "Invalid JSON body"}, status=400)
+
+        print(
+            f"[MERCHANT DEBUG] JSON parsed | body_bytes={body_length} | body_type={type(body).__name__}",
+            flush=True,
+        )
 
         merchant_id       = body.get("merchant_id")
         received_checksum = body.get("checksum")
         uuid              = body.get("uuid")
 
         if not merchant_id or not received_checksum or not uuid:
-            missing_fields = [
-                field for field in ("merchant_id", "checksum", "uuid")
-                if not body.get(field)
-            ]
-            logger.warning(
-                "[MERCHANT V2] request rejected | status=400 "
-                "| reason=missing_required_fields | path=%s | missing_fields=%s",
-                request.path,
-                missing_fields,
-            )
+            missing_fields = [name for name in ("merchant_id", "checksum", "uuid") if not body.get(name)]
+            print(f"[MERCHANT DEBUG] status=400 | missing_fields={missing_fields!r}", flush=True)
             return JsonResponse({"error": "merchant_id or checksum or uuid missing"}, status=400)
 
         try:
