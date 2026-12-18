@@ -173,7 +173,7 @@ CALC_TOOL_SCHEMA = {
     },
 }
 
-# TOOLS = [RUN_SQL_TOOL_SCHEMA, CALC_TOOL_SCHEMA]
+TOOLS = [RUN_SQL_TOOL_SCHEMA, CALC_TOOL_SCHEMA]
 
 
 # ───────────────────────────── System prompt ─────────────────────────────
@@ -475,11 +475,20 @@ def _call_calculator(clean_args):
         "decimal": clean_args["decimal"],
     }
 
+    calculator_url = _setting("CALC_API_URL", DEFAULT_CALC_API_URL)
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if "/merchant/v2/calculator/" in calculator_url.lower():
+        microservice_secret = _setting("CALC_MICROSERVICE_SECRET")
+        if not microservice_secret:
+            raise ValueError("CALC_MICROSERVICE_SECRET is required for the V2 calculator")
+        headers["X-Microservice-Secret"] = microservice_secret
+
+    logger.warning("Calculator API final URL: %s", calculator_url)
     t0 = time.perf_counter()
     resp = requests.post(
-        _setting("CALC_API_URL", DEFAULT_CALC_API_URL),
+        calculator_url,
         json=payload,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers=headers,
         timeout=CALC_TIMEOUT_SECONDS,
     )
     elapsed = time.perf_counter() - t0
