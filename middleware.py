@@ -63,7 +63,12 @@ class MerchantChecksumMiddleware(MiddlewareMixin):
                 getattr(exc, "lineno", None),
                 getattr(exc, "colno", None),
             )
-            return JsonResponse({"error": "Invalid JSON body"}, status=400)
+            return JsonResponse({
+                "error": "Invalid JSON body",
+                "error_type": type(exc).__name__,
+                "line": getattr(exc, "lineno", None),
+                "column": getattr(exc, "colno", None),
+            }, status=400)
 
         merchant_id       = body.get("merchant_id")
         received_checksum = body.get("checksum")
