@@ -1,1 +1,3 @@
 from datetime import date; from PDB.model_dir.cashflow_yield_records import Cashflow_ytm_record; print(Cashflow_ytm_record.objects.filter(isin_record__cashflow_link__isnull=False, isin_record__redemption__file_name_tag="PDB File", isin_record__redemption__redemption_date__gt=date(2026, 12, 16)).exclude(isin_record__cashflow_link="").values_list("isin_record__isin", flat=True).distinct().first())
+
+from api.model_dir.AI_Query import AIQueryHistory; print(list(AIQueryHistory.objects.filter(execution_status='FAILED', api_response__tool='calculate_bond').order_by('-created_at').values('created_at', 'question', 'error_message', 'api_response')[:3]))
