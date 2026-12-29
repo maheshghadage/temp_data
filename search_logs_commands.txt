@@ -50,3 +50,9 @@ Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -in @(17308, 15888) 
 & 'C:\applications\nssm-2.24\win64\nssm.exe' start deridata_merchant
 # Check the current listener PID and start time after startup completes.
 Get-NetTCPConnection -LocalPort 8010 -State Listen | Select-Object -Unique OwningProcess | ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId = $($_.OwningProcess)" } | Format-List ProcessId, CommandLine, CreationDate
+
+# Search the AI service log for this ISIN and calculator validation/forwarding messages:
+Select-String -Path 'C:\inetpub\wwwroot\trinity\microservices\ai-service\logs\ai_query.log' -Pattern 'INE0TQI14772|calculate_bond validation|calculate_bond stopped|forwarding to calculator'
+
+# Search the Django log for merchant CPCD calculator requests:
+Select-String -Path 'C:\inetpub\wwwroot\trinity\django_app.log' -Pattern 'INE0TQI14772|MERCHANT V2 calculator'
