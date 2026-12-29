@@ -1,0 +1,32 @@
+## append any queries to run in django console here
+
+## CPCD calculator: fetch the traded clean price
+# Run in `python manage.py shell`. This gets the latest trade on 2026-12-28
+# for the ISIN, including the price needed by the calculator.
+from datetime import date
+from CPCD.model_dir.trades.cp_cd_trade_data import cp_cd_trade
+
+trade = (
+    cp_cd_trade.objects
+    .filter(
+        ISIN="INE0TQI14772",
+        trade_date=date(2026, 12, 28),
+        traded_price_rs__isnull=False,
+    )
+    .order_by("-trade_time", "-id")
+    .values(
+        "instrument_type",
+        "ISIN",
+        "trade_date",
+        "sett_date",
+        "trade_time",
+        "traded_price_rs",
+        "traded_yield_percent",
+        "trade_amount_cr",
+    )
+    .first()
+)
+print(trade)
+
+# After checking the returned traded_price_rs, substitute its value below:
+# "Calculate yield to maturity for CP/CD ISIN INE0TQI14772 using clean price <traded_price_rs> per 100 and value date 2026-12-29."
