@@ -86,3 +86,30 @@ print(valid_cpcd_trades)
 
 # Use an ISIN and traded_price_rs from one returned row:
 # "Calculate yield to maturity for CP/CD ISIN <ISIN> using clean price <traded_price_rs> per 100 and value date 2026-12-29."
+
+## If there were no priced trades on 2026-12-28, use the latest available priced CPCD trades
+from datetime import date
+from CPCD.model_dir.cp_cd_primary import cp_cd_primary
+from CPCD.model_dir.trades.cp_cd_trade_data import cp_cd_trade
+
+latest_priced_cpcd_trades = list(
+    cp_cd_trade.objects
+    .filter(
+        traded_price_rs__isnull=False,
+        primary_record__did__isnull=False,
+        primary_record__maturity__gt=date(2026, 12, 29),
+    )
+    .order_by("-trade_date", "-trade_time")
+    .values(
+        "ISIN", "instrument_type", "trade_date", "sett_date", "trade_time",
+        "traded_price_rs", "traded_yield_percent", "trade_amount_cr",
+        "primary_record__did", "primary_record__maturity",
+    )[:10]
+)
+print("Latest eligible CPCD trades:", latest_priced_cpcd_trades)
+
+# Diagnostic counts if that list is still empty
+print("CPCD primary rows:", cp_cd_primary.objects.count())
+print("CPCD trade rows:", cp_cd_trade.objects.count())
+print("CPCD trades with price:", cp_cd_trade.objects.filter(traded_price_rs__isnull=False).count())
+print("CPCD primary rows with DID:", cp_cd_primary.objects.filter(did__isnull=False).exclude(did="").count())
