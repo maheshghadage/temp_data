@@ -54,3 +54,35 @@ buffer_rows = list(
 )
 print("CPCD_trade:", trade_rows)
 print("CPCD_buffer_trade:", buffer_rows)
+
+## Find valid CPCD ISINs with a priced trade on 2026-12-28
+# Results are linked to CPCD_primary, have a DID, and mature after settlement on 2026-12-29.
+from datetime import date
+from CPCD.model_dir.trades.cp_cd_trade_data import cp_cd_trade
+
+valid_cpcd_trades = list(
+    cp_cd_trade.objects
+    .filter(
+        trade_date=date(2026, 12, 28),
+        traded_price_rs__isnull=False,
+        primary_record__did__isnull=False,
+        primary_record__maturity__gt=date(2026, 12, 29),
+    )
+    .order_by("-trade_time")
+    .values(
+        "ISIN",
+        "instrument_type",
+        "trade_date",
+        "sett_date",
+        "trade_time",
+        "traded_price_rs",
+        "traded_yield_percent",
+        "trade_amount_cr",
+        "primary_record__did",
+        "primary_record__maturity",
+    )[:10]
+)
+print(valid_cpcd_trades)
+
+# Use an ISIN and traded_price_rs from one returned row:
+# "Calculate yield to maturity for CP/CD ISIN <ISIN> using clean price <traded_price_rs> per 100 and value date 2026-12-29."
