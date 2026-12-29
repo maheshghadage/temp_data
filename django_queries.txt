@@ -30,3 +30,27 @@ print(trade)
 
 # After checking the returned traded_price_rs, substitute its value below:
 # "Calculate yield to maturity for CP/CD ISIN INE0TQI14772 using clean price <traded_price_rs> per 100 and value date 2026-12-29."
+
+## If the exact-date query returns None, search recent trades across all dates
+from CPCD.model_dir.trades.cp_cd_trade_data import cp_cd_trade, cp_cd_buffer_trade
+
+trade_rows = list(
+    cp_cd_trade.objects
+    .filter(ISIN__iexact="INE0TQI14772")
+    .order_by("-trade_date", "-trade_time")
+    .values(
+        "instrument_type", "ISIN", "trade_date", "sett_date", "trade_time",
+        "traded_price_rs", "traded_yield_percent", "trade_amount_cr",
+    )[:10]
+)
+buffer_rows = list(
+    cp_cd_buffer_trade.objects
+    .filter(ISIN__iexact="INE0TQI14772")
+    .order_by("-trade_date", "-trade_time")
+    .values(
+        "instrument_type", "ISIN", "trade_date", "sett_date", "trade_time",
+        "traded_price_rs", "traded_yield_percent", "trade_amount_cr",
+    )[:10]
+)
+print("CPCD_trade:", trade_rows)
+print("CPCD_buffer_trade:", buffer_rows)
